@@ -12,6 +12,22 @@ export const ResponseFeedbackSchema = z.object({
 
 export type ResponseFeedback = z.infer<typeof ResponseFeedbackSchema>
 
+export const ResponseHintsSchema = z.object({
+  status: z.literal('ok'),
+  source: z.string(),
+  commands: z.array(z.string()),
+  message: z.string(),
+})
+
+export const ResponseQuestsSchema = z.object({
+  status: z.enum(['ok', 'error']),
+  view: z.enum(['list', 'detail', 'abandon']),
+  message: z.string(),
+})
+
+export type ResponseHints = z.infer<typeof ResponseHintsSchema>
+export type ResponseQuests = z.infer<typeof ResponseQuestsSchema>
+
 // --- Response.Shop.List ---
 
 export const ShopItemSchema = z.object({

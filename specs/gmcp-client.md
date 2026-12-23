@@ -189,6 +189,16 @@ Announces `message` when present, otherwise announces `"Trains available: N."` w
 Validates against `ResponseCharScoreSchema` (src/types/responseGmcp.ts:103-126).
 Announces a single-line summary: name, level, race, class, HP, Mana, and gold.
 
+**Response.Hints** carries `status`, `source`, `commands` and a plain `message`.
+LOOK and normal movement draw suggestions from the engine's visible action list.
+Brief movement keeps only quest offers, objectives and recovery actions.
+The Action hints setting controls speech. Live Room.Actions updates stay silent.
+
+**Response.Quests** carries `status`, `view` (list, detail or abandon) and a
+plain `message` under Quest journal. Quest.* owns journal state. Both responses
+replace automatic feedback for the same text. Older clients can speak `message`
+through the unknown Response.* fallback.
+
 **Response.Look** (src/connection/GmcpDispatcher.ts:406-424)
 Validates against `ResponseLookSchema` (src/types/responseGmcp.ts:142-155). For type
 `'room'`: announces name, exits string, and entity names if any. For other types announces
