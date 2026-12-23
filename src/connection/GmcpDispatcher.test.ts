@@ -5,12 +5,55 @@ import { useNearbyStore } from '../stores/nearbyStore'
 import { useWorldStore } from '../stores/worldStore'
 import { useRoomStore } from '../stores/roomStore'
 import * as announceModule from '../accessibility/announceStore'
+import { useAnnouncePrefsStore } from '../stores/announcePrefsStore'
 
 beforeEach(() => {
   GmcpDispatcher.clear()
 })
 
 describe('GmcpDispatcher', () => {
+  it('preserves LOOK with same-frame hints and lets the player mute just the hints', () => {
+    initCoreHandlers()
+    const frames: FrameRequestCallback[] = []
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(f => frames.push(f))
+    const prefs = useAnnouncePrefsStore.getState()
+    const look = () => {
+      GmcpDispatcher.dispatch('Response.Look', {
+        status: 'ok', type: 'room', name: 'Barn', description: '', exits: ['east'],
+      })
+      GmcpDispatcher.dispatch('Response.Hints', {
+        status: 'ok', source: 'look', commands: ['LIFT SACK'], message: 'You could: LIFT SACK.',
+      })
+      frames.splice(0).forEach(frame => frame(0))
+      return announceModule.useAnnounceStore.getState().politeMessage
+    }
+    try {
+      expect(look()).toBe('Barn, exits: east You could: LIFT SACK.')
+      prefs.setPref('hints', 'off')
+      expect(look()).toBe('Barn, exits: east')
+    } finally {
+      prefs.setPref('hints', prefs.prefs.hints)
+      raf.mockRestore()
+    }
+  })
+
+  it('routes the quest journal and local hints separately and leaves live actions silent', () => {
+    initCoreHandlers()
+    const spy = vi.spyOn(announceModule, 'announce').mockImplementation(() => {})
+    GmcpDispatcher.dispatch('Room.Actions', { actions: [{ command: 'rub stone', kind: 'room' }] })
+    GmcpDispatcher.dispatch('Response.Hints', {
+      status: 'ok', source: 'look', commands: ['RUB STONE'], message: 'You could: RUB STONE.',
+    })
+    GmcpDispatcher.dispatch('Response.Quests', {
+      status: 'ok', view: 'list', message: 'Three Letters. Rub the stone.',
+    })
+    expect(spy.mock.calls).toEqual([
+      ['You could: RUB STONE.', 'hints'],
+      ['Three Letters. Rub the stone.', 'quests'],
+    ])
+    spy.mockRestore()
+  })
+
   it('calls registered handler for known package', () => {
     const handler = vi.fn()
     GmcpDispatcher.register('Test.Package', handler)

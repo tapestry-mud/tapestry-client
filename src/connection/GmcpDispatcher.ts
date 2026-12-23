@@ -31,6 +31,8 @@ import {
 import { buildContextHint } from '../accessibility/shortcuts/contextHint'
 import {
   ResponseFeedbackSchema,
+  ResponseHintsSchema,
+  ResponseQuestsSchema,
   ResponseShopListSchema,
   ResponseShopBuySchema,
   ResponseShopSellSchema,
@@ -333,6 +335,18 @@ export function initCoreHandlers(): void {
     } else {
       useDebugStore.getState().logConnection('gmcp-parse-error', 'Response.Feedback')
     }
+  })
+
+  GmcpDispatcher.register('Response.Hints', (data) => {
+    const result = ResponseHintsSchema.safeParse(data)
+    if (result.success) announce(result.data.message, 'hints')
+    else useDebugStore.getState().logConnection('gmcp-parse-error', 'Response.Hints')
+  })
+
+  GmcpDispatcher.register('Response.Quests', (data) => {
+    const result = ResponseQuestsSchema.safeParse(data)
+    if (result.success) announce(result.data.message, 'quests')
+    else useDebugStore.getState().logConnection('gmcp-parse-error', 'Response.Quests')
   })
 
   // --- Response.Shop.List ---

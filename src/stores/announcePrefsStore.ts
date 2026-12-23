@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 export type AnnouncePref = 'assertive' | 'polite' | 'off'
 
-export type AnnounceCategory = 'vitals' | 'chat' | 'combat' | 'room' | 'feedback' | 'prompt'
+export type AnnounceCategory = 'vitals' | 'chat' | 'combat' | 'room' | 'feedback' | 'prompt' | 'quests' | 'hints'
 
 const STORAGE_KEY = 'tapestry:announce-prefs'
 
@@ -12,6 +12,8 @@ const DEFAULTS: Record<AnnounceCategory, AnnouncePref> = {
   combat: 'assertive',
   room: 'polite',
   feedback: 'polite',
+  quests: 'polite',
+  hints: 'polite',
   prompt: 'assertive',
 }
 
@@ -20,7 +22,8 @@ function loadPrefs(): Record<AnnounceCategory, AnnouncePref> {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
-      return { ...DEFAULTS, ...parsed }
+      const feedback = parsed.feedback ?? DEFAULTS.feedback
+      return { ...DEFAULTS, quests: feedback, hints: feedback, ...parsed }
     }
   } catch { /* use defaults */ }
   return { ...DEFAULTS }

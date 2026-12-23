@@ -6,22 +6,32 @@ type Priority = 'assertive' | 'polite'
 interface AnnounceState {
   assertiveMessage: string
   politeMessage: string
-  pushMessage: (message: string, priority: Priority) => void
+  pushMessage: (message: string, priority: Priority, append?: boolean) => void
 }
 
 let assertiveTimer: ReturnType<typeof setTimeout> | null = null
 let politeTimer: ReturnType<typeof setTimeout> | null = null
+const pending: Partial<Record<Priority, string>> = {}
 
 export const useAnnounceStore = create<AnnounceState>()((set) => ({
   assertiveMessage: '',
   politeMessage: '',
-  pushMessage: (message, priority) => {
+  pushMessage: (message, priority, append = false) => {
+    // LOOK and its hints can arrive in the same frame. Preserve both in one
+    // live-region update when they share a priority.
+    if (pending[priority] !== undefined) {
+      pending[priority] = append ? pending[priority] + ' ' + message : message
+      return
+    }
+    pending[priority] = message
+    requestAnimationFrame(() => {
+      const text = pending[priority]!
+      delete pending[priority]
+      set(priority === 'assertive' ? { assertiveMessage: text } : { politeMessage: text })
+    })
     if (priority === 'assertive') {
       if (assertiveTimer) { clearTimeout(assertiveTimer) }
       set({ assertiveMessage: '' })
-      requestAnimationFrame(() => {
-        set({ assertiveMessage: message })
-      })
       assertiveTimer = setTimeout(() => {
         set({ assertiveMessage: '' })
         assertiveTimer = null
@@ -29,9 +39,6 @@ export const useAnnounceStore = create<AnnounceState>()((set) => ({
     } else {
       if (politeTimer) { clearTimeout(politeTimer) }
       set({ politeMessage: '' })
-      requestAnimationFrame(() => {
-        set({ politeMessage: message })
-      })
       politeTimer = setTimeout(() => {
         set({ politeMessage: '' })
         politeTimer = null
@@ -44,5 +51,5 @@ export function announce(message: string, category: AnnounceCategory, fallbackPr
   const pref = useAnnouncePrefsStore.getState().prefs[category]
   if (pref === 'off') { return }
   const priority = pref === 'assertive' ? 'assertive' : pref === 'polite' ? 'polite' : fallbackPriority
-  useAnnounceStore.getState().pushMessage(message, priority)
+  useAnnounceStore.getState().pushMessage(message, priority, category === 'hints')
 }

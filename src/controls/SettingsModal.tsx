@@ -23,6 +23,9 @@ const ANNOUNCE_CATEGORIES: { key: AnnounceCategory; label: string }[] = [
   { key: 'combat', label: 'Combat events' },
   { key: 'chat', label: 'Chat messages' },
   { key: 'room', label: 'Room changes' },
+  { key: 'feedback', label: 'Command feedback' },
+  { key: 'quests', label: 'Quest journal' },
+  { key: 'hints', label: 'Action hints' },
 ]
 
 const ANNOUNCE_OPTIONS: { value: AnnouncePref; label: string }[] = [
