@@ -38,7 +38,7 @@ function MiniMap() {
     if (col < 0 || col >= COLS || row < 0 || row >= ROWS) { continue }
     grid.set(`${col},${row}`, room.num)
   }
-  if (currentNode) grid.set(`${CX},${CY}`, current.num)
+  if (currentNode) { grid.set(`${CX},${CY}`, current.num) }
 
   const cells: React.ReactNode[] = []
 

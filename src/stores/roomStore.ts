@@ -17,11 +17,11 @@ const DIR_NORMALIZE: Record<string, string> = {
 // previous client stored every abbreviated move at the same coordinates.
 function layoutRooms(rooms: Map<string, RoomNode>): Map<string, RoomNode> {
   const edges = new Map<string, { to: string; dx: number; dy: number; dz: number }[]>()
-  for (const id of rooms.keys()) edges.set(id, [])
+  for (const id of rooms.keys()) { edges.set(id, []) }
   for (const [id, room] of rooms) {
     for (const [direction, to] of Object.entries(room.exits)) {
       const offset = DIR_OFFSETS[DIR_NORMALIZE[direction] ?? direction]
-      if (!offset || !rooms.has(to)) continue
+      if (!offset || !rooms.has(to)) { continue }
       const { dx, dy, dz } = offset
       edges.get(id)!.push({ to, dx, dy, dz })
       // Use one-way exits for geometry without creating a return exit.
@@ -30,14 +30,14 @@ function layoutRooms(rooms: Map<string, RoomNode>): Map<string, RoomNode> {
   }
   const placed = new Map<string, RoomNode>()
   for (const [component, first] of rooms) {
-    if (placed.has(component)) continue
+    if (placed.has(component)) { continue }
     const root = { ...first, component, x: 0, y: 0, z: 0 }
     placed.set(component, root)
     const queue = [root]
     for (let i = 0; i < queue.length; i++) {
       const from = queue[i]
       for (const { to, dx, dy, dz } of edges.get(from.num)!) {
-        if (placed.has(to)) continue
+        if (placed.has(to)) { continue }
         const node = { ...rooms.get(to)!, component, x: from.x + dx, y: from.y + dy, z: from.z + dz }
         placed.set(to, node)
         queue.push(node)
