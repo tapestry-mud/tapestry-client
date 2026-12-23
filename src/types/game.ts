@@ -10,6 +10,7 @@ export interface AnsiToken {
 
 export interface RoomNode {
   num: string
+  component?: string
   name: string
   x: number
   y: number

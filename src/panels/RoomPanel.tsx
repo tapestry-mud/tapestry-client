@@ -10,7 +10,9 @@ function MiniMap({ graph, currentNum }: { graph: Map<string, RoomNode>; currentN
   if (!current) { return <div className="w-24 h-24 bg-surface rounded" /> }
 
   const inView = Array.from(graph.values()).filter(
-    (r) => Math.abs(r.x - current.x) <= MAP_RADIUS && Math.abs(r.y - current.y) <= MAP_RADIUS && r.z === current.z
+    (r) => r.component === current.component && Math.abs(r.x - current.x) <= MAP_RADIUS
+      && Math.abs(r.y - current.y) <= MAP_RADIUS && r.z === current.z
+      && (r.num === currentNum || r.x !== current.x || r.y !== current.y)
   )
 
   const size = (MAP_RADIUS * 2 + 1) * CELL_SIZE

@@ -12,8 +12,13 @@ const CORRIDOR_PX = 9
 const ICOLS = COLS * 2 - 1
 const IROWS = ROWS * 2 - 1
 
-const GRID_COLS = Array.from({ length: ICOLS }, (_, i) => i % 2 === 0 ? `${ROOM_PX}px` : `${CORRIDOR_PX}px`).join(' ')
-const GRID_ROWS = Array.from({ length: IROWS }, (_, i) => i % 2 === 0 ? `${ROOM_PX}px` : `${CORRIDOR_PX}px`).join(' ')
+const tracks = (count: number) => Array.from({ length: count }, (_, i) =>
+  `minmax(0, ${i % 2 === 0 ? ROOM_PX : CORRIDOR_PX}fr)`).join(' ')
+const GRID_STYLE = {
+  gridTemplateColumns: tracks(ICOLS),
+  gridTemplateRows: tracks(IROWS),
+  aspectRatio: `${COLS * ROOM_PX + (COLS - 1) * CORRIDOR_PX} / ${ROWS * ROOM_PX + (ROWS - 1) * CORRIDOR_PX}`,
+}
 
 function MiniMap() {
   const current = useRoomStore((s) => s.current)
@@ -27,12 +32,13 @@ function MiniMap() {
   // Map grid position "col,row" -> roomId
   const grid = new Map<string, string>()
   for (const room of mapGraph.values()) {
-    if (room.z !== originZ) { continue }
+    if (room.z !== originZ || room.component !== currentNode?.component) { continue }
     const col = room.x - originX + CX
     const row = originY - room.y + CY
     if (col < 0 || col >= COLS || row < 0 || row >= ROWS) { continue }
     grid.set(`${col},${row}`, room.num)
   }
+  if (currentNode) grid.set(`${CX},${CY}`, current.num)
 
   const cells: React.ReactNode[] = []
 
@@ -40,8 +46,6 @@ function MiniMap() {
     for (let ic = 0; ic < ICOLS; ic++) {
       const roomCol = ic % 2 === 0
       const roomRow = ir % 2 === 0
-      const w = roomCol ? ROOM_PX : CORRIDOR_PX
-      const h = roomRow ? ROOM_PX : CORRIDOR_PX
 
       if (roomCol && roomRow) {
         const col = ic / 2
@@ -50,7 +54,7 @@ function MiniMap() {
         const isYou = roomId === current.num
         const roomName = roomId ? (mapGraph.get(roomId)?.name ?? '') : ''
         cells.push(
-          <div key={`${ic},${ir}`} style={{ width: w, height: h }}
+          <div key={`${ic},${ir}`} aria-current={isYou ? 'location' : undefined}
             title={roomName || undefined}
             className={roomId
               ? `flex items-center justify-center rounded-sm border ${isYou ? 'border-yellow-400 bg-yellow-400/20' : 'border-text-secondary/40'}`
@@ -66,9 +70,9 @@ function MiniMap() {
         const leftId = grid.get(`${leftCol},${row}`)
         const rightId = grid.get(`${leftCol + 1},${row}`)
         const leftRoom = leftId ? mapGraph.get(leftId) : null
-        const connected = leftRoom && rightId && leftRoom.exits['east'] === rightId
+        const connected = leftId && rightId && (leftRoom?.exits.east === rightId || mapGraph.get(rightId)?.exits.west === leftId)
         cells.push(
-          <div key={`${ic},${ir}`} style={{ width: w, height: h }} className="flex items-center">
+          <div key={`${ic},${ir}`} className="flex items-center">
             {connected && <div className="w-full bg-text-secondary/40" style={{ height: 1 }} />}
           </div>
         )
@@ -79,21 +83,21 @@ function MiniMap() {
         const topId = grid.get(`${col},${topRow}`)
         const bottomId = grid.get(`${col},${topRow + 1}`)
         const topRoom = topId ? mapGraph.get(topId) : null
-        const connected = topRoom && bottomId && topRoom.exits['south'] === bottomId
+        const connected = topId && bottomId && (topRoom?.exits.south === bottomId || mapGraph.get(bottomId)?.exits.north === topId)
         cells.push(
-          <div key={`${ic},${ir}`} style={{ width: w, height: h }} className="flex justify-center">
+          <div key={`${ic},${ir}`} className="flex justify-center">
             {connected && <div className="h-full bg-text-secondary/40" style={{ width: 1 }} />}
           </div>
         )
       } else {
-        cells.push(<div key={`${ic},${ir}`} style={{ width: w, height: h }} />)
+        cells.push(<div key={`${ic},${ir}`} />)
       }
     }
   }
 
   return (
-    <div className="bg-surface border border-border rounded p-1.5 w-fit">
-      <div className="grid" style={{ gridTemplateColumns: GRID_COLS, gridTemplateRows: GRID_ROWS }}>
+    <div className="bg-surface border border-border rounded p-1.5 w-full max-w-72 min-w-0">
+      <div className="grid" style={GRID_STYLE}>
         {cells}
       </div>
     </div>
@@ -105,7 +109,7 @@ export function MapPanel() {
 
   return (
     <PanelWrapper title="MAP">
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <MiniMap />
         <CompassButtons exits={current.exits} doors={current.doors} />
       </div>

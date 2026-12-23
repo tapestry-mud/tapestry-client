@@ -97,6 +97,9 @@ Validates against `RoomNearbySchema` (src/types/gmcp.ts:103-115). On success cal
 module-level `pendingContextHint` variable to be consumed by the next `Room.Info` dispatch.
 
 **Room.Info** (src/connection/GmcpDispatcher.ts:175-190)
+The map places visited rooms using the exit destination IDs in Room.Info.
+Loading a saved map rebuilds positions from those connections. Separate groups
+of rooms stay apart until a known exit links them.
 Validates against `RoomInfoSchema` (src/types/gmcp.ts:87-101). On success calls
 `useRoomStore.updateRoom`, then announces the room name and exits string. If
 `pendingContextHint` is non-empty it is appended to the announcement; the hint is always

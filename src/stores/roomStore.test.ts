@@ -99,6 +99,32 @@ describe('roomStore -- removeExit', () => {
 })
 
 describe('roomStore -- map persistence', () => {
+  it('maps short commands and server-driven movement from the actual exits', () => {
+    const { updateRoom, setLastDirection } = useRoomStore.getState()
+    const base = { area: 'Brackenford', environment: 'outdoors' }
+    updateRoom({ ...base, name: 'Green', num: 'green', exits: { s: { id: 'market', name: 'Market' } } })
+    setLastDirection('s')
+    updateRoom({ ...base, name: 'Market', num: 'market', exits: { w: { id: 'orchard', name: 'Orchard' } } })
+    setLastDirection('look')
+    updateRoom({ ...base, name: 'Orchard', num: 'orchard', exits: { e: { id: 'market', name: 'Market' } } })
+    const graph = useRoomStore.getState().mapGraph
+    expect(graph.get('market')).toMatchObject({ x: 0, y: -1 })
+    expect(graph.get('orchard')).toMatchObject({ x: -1, y: -1 })
+  })
+
+  it('repairs saved rooms stacked on the origin and refreshes revisited exits', () => {
+    const saved = { x: 0, y: 0, z: 0, exitNames: {} }
+    localStorage.setItem('tapestry:map:Raegar', JSON.stringify([
+      ['barn', { ...saved, name: 'Barn', num: 'barn', exits: { north: 'mill' } }],
+      ['mill', { ...saved, name: 'Mill', num: 'mill', exits: { south: 'barn' } }],
+    ]))
+    useRoomStore.getState().loadMapForCharacter('Raegar')
+    expect(useRoomStore.getState().mapGraph.get('mill')?.y).toBe(1)
+    useRoomStore.getState().updateRoom({ name: 'New mill', num: 'mill', area: 'A', environment: 'o',
+      exits: { s: { id: 'barn', name: 'Barn' }, u: { id: 'loft', name: 'Loft' } } })
+    expect(useRoomStore.getState().mapGraph.get('mill')).toMatchObject({ name: 'New mill', exits: { up: 'loft' } })
+  })
+
   it('loadMapForCharacter restores mapGraph from localStorage', () => {
     const node = { num: 'core:saved', name: 'Saved Room', x: 3, y: 1, z: 0, exits: {}, exitNames: {} }
     localStorage.setItem('tapestry:map:Raegar', JSON.stringify([['core:saved', node]]))

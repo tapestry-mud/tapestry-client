@@ -153,7 +153,8 @@ the call is a no-op (src/connection/WebSocketClient.ts:83;
 src/connection/WebSocketClient.ts:96).
 
 When a command is sent outside the `'password'` login phase, the raw command
-string is echoed to the local terminal and stored as `lastDirection` in
+string is echoed to the local terminal. Only direction commands set
+`lastDirection`, with single-letter shortcuts expanded to full names in
 `roomStore` (src/connection/WebSocketClient.ts:88-91). During the `'password'`
 phase, the debug log records `[password]` instead of the actual string
 (src/connection/WebSocketClient.ts:92).
